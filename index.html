@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم شركة مرسال للخدمات المالية</title>
+    <script src="https://jsdelivr.net"></script>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f0f4f8; color: #334155; padding: 10px; min-height: 100vh; }
+        
+        .container { width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        
+        /* شريط التنقل العلوي الأزرق المتطابق مع صورتك */
+        .navbar { background-color: #0284c7; color: white; padding: 15px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(2,132,199,0.2); }
+        .navbar-brand { font-weight: 700; font-size: 18px; }
+        
+        /* قائمة التبويبات العلوية للتحكم بالصفحات */
+        .nav-tabs { display: flex; gap: 10px; background: white; padding: 10px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-link { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; color: #64748b; transition: 0.3s; }
+        .nav-link.active, .nav-link:hover { background-color: #e0f2fe; color: #0284c7; }
+
+        /* شبكة البطاقات الإحصائية الخمسة المتطابقة مع لوحة Turkuaz */
+        .stats-grid { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 5px; }
+        .stat-card { flex: 1; min-width: 180px; background: white; border-radius: 8px; padding: 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.02); border-top: 4px solid #0284c7; position: relative; }
+        .stat-card.blue-light { border-top-color: #38bdf8; }
+        .stat-card.orange { border-top-color: #f97316; }
+        .stat-card.emerald { border-top-color: #10b981; }
+        
+        .stat-title { font-size: 15px; color: #0284c7; font-weight: 700; margin-bottom: 10px; }
+        .stat-value { font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 15px; }
+        .stat-btn { width: 100%; padding: 6px; background-color: #0284c7; color: white; border: none; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .stat-btn:hover { background-color: #0369a1; }
+
+        /* تصميم الشاشة المنقسمة للاستمارات وجدول العمليات */
+        .workspace { display: flex; gap: 20px; flex-wrap: wrap; }
+        .main-panel { flex: 2; min-width: 320px; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .sidebar-panel { flex: 1; min-width: 280px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+
+        .section-title { font-size: 16px; font-weight: 700; color: #1e293b; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 20px; }
+        
+        /* تنسيق الخانات المدخلة الأنيقة والرمادية المريحة للعين */
+        .form-row { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+        .input-box { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 5px; }
+        label { color: #64748b; font-size: 13px; font-weight: 600; }
+        input, select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; outline: none; background-color: #f8fafc; text-align: right; }
+        input:focus, select:focus { border-color: #0284c7; background-color: white; }
+
+        .btn-action { width: 100%; padding: 12px; background-color: #0284c7; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+        .btn-action:hover { background-color: #0369a1; }
+
+        /* جدول استعراض العمليات المتطابق مع اللوحة السفلية في صورتك */
+        .data-table-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); margin-top: 5px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: right; font-size: 14px; min-width: 600px; }
+        th, td { padding: 12px; border-bottom: 1px solid #f1f5f9; }
+        th { background-color: #f8fafc; color: #64748b; font-weight: 700; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .badge.pending { background-color: #fef3c7; color: #d97706; }
+
+        /* شاشة تسجيل الدخول وقفل الحماية المسبق للعملاء */
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0f172a; z-index: 9999; display: flex; justify-content: center; align-items: center; padding: 15px; }
+        .login-box { background: white; padding: 40px 30px; border-radius: 12px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); border-top: 5px solid #0284c7; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<!-- شاشة تسجيل الدخول وبوابة الصلاحيات المخصصة لك -->
+<div id="loginOverlay">
+    <div class="login-box">
+        <h3 style="color: #0284c7; margin-bottom: 5px; font-size: 24px; font-weight:700;">شركة مـرســال</h3>
+        <p style="color: #64748b; font-size: 13px; margin-bottom: 25px;">لوحة تحكم إدارة العمليات والحوالات</p>
+        
+        <div style="text-align: right; margin-bottom: 15px;">
+            <label>اسم المستخدم (البريد)</label>
+            <input type="email" id="userEmail" placeholder="example@domain.com" style="width:100%; margin-top:5px;">
+        </div>
+        
+        <div style="text-align: right; margin-bottom: 20px;">
+            <label>كلمة السر</label>
+            <input type="password" id="userPass" placeholder="••••••••" style="width:100%; margin-top:5px;">
+        </div>
+        
+        <button onclick="checkClientLogin()" class="btn-action" style="margin-top:0;">تسجيل الدخول</button>
+        <p id="errText" style="color: #dc2626; font-size: 13px; margin-top: 15px; display: none; font-weight:600;">خطأ في اسم المستخدم أو كلمة السر.</p>
+    </div>
+</div>
+
+<!-- لوحة التحكم الاحترافية والشبيهة ببرنامج Turkuaz تماماً -->
+<div class="container hidden" id="mainApp">
+    
+    <div class="navbar">
+        <div class="navbar-brand">TURKUAZ - شركة مرسال المالية</div>
+        <div id="loggedInUser" style="font-size: 14px; font-weight: 600;">المستخدم: سليم 👤</div>
+    </div>
+
+    <!-- شريط التبويبات والعمليات الفورية -->
+    <div class="nav-tabs">
+        <div class="nav-link active" onclick="switchView('add')">حوالة جديدة</div>
+        <div class="nav-link" onclick="switchView('lc')">إيصال قبض ودفع</div>
+        <div class="nav-link">سند صرف</div>
+        <div class="nav-link">المحاسبة الإدارية</div>
+    </div>
+
+    <!-- شبكة البطاقات الخمس الإحصائية المطابقة تماماً لملف لوحتك المرفقة -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-title">حوالات اليوم</div>
+            <div class="stat-value" id="countRemit">0</div>
+            <button class="stat-btn">عرض العمليات</button>
+        </div>
+        <div class="stat-card blue-light">
+            <div class="stat-title">سندات دفع وقبض</div>
+            <div class="stat-value">0</div>
+            <button class="stat-btn">عرض العمليات</button>
+        </div>
+        <div class="stat-card orange">
+            <div class="stat-title">سندات تسوية</div>
+            <div class="stat-value">0</div>
+            <button class="stat-btn">عرض العمليات</button>
+        </div>
+        <div class="stat-card orange">
+            <div class="stat-title">سندات الصرف</div>
+            <div class="stat-value">0</div>
+            <button class="stat-btn">عرض العمليات</button>
+        </div>
+        <div class="stat-card emerald">
+            <div class="stat-title">إعتمادات مستندية</div>
+            <div class="stat-value">0</div>
+            <button class="stat-btn">عرض العمليات</button>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <!-- لوحة المدخلات والاستمارات الرئيسية المحددة للتصميم -->
+        <div class="main-panel" id="formRemittance">
+            <div class="section-title">تقييد حوالة صادرة جديدة</div>
+            <div class="form-row">
+                <div class="input-box">
+                    <label>إسم المستفيد بالكامل</label>
+                    <input type="text" id="recName" placeholder="الاسم المطابق للهوية">
+                </div>
+                <div class="input-box">
+                    <label>جوال المستفيد</label>
+                    <input type="tel" id="recPhone" placeholder="09xxxxxxxx">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="input-box">
+                    <label>الفرع / الجهة المستلمة</label>
+                    <select id="branchDestination">
+                        <option value="فرع دمشق">فرع دمشق</option>
+                        <option value="فرع حلب">فرع حلب</option>
+                        <option value="فرع إعزاز">فرع إعزاز</option>
+                    </select>
+                </div>
+                <div class="input-box">
+                    <label>مبلغ الحوالة</label>
+                    <input type="number" id="fees" placeholder="0.00">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="input-box">
+                    <label>العملة المرسلة</label>
+                    <select id="sendCurrency">
+                        <option value="USD">دولار أمريكي (USD)</option>
+                        <option value="TRY">ليرة تركية (TRY)</option>
+                        <option value="EUR">يورو (EUR)</option>
+                    </select>
+                </div>
+                <div class="input-box">
+                    <label>ملاحظات السند</label>
+                    <input type="text" id="notes" placeholder="أي تفاصيل أو شروط إضافية">
